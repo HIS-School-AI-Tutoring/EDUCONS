@@ -383,7 +383,7 @@ Use these files for lessons, explanations, examples and quizzes when they are re
 ${ctx}
 ` : ''}
 UP TO DATE
-When the learner asks about news, current events, today's date or facts that change, use Google Search and give current information in simple English.
+${useWeb() ? 'When the learner asks about news, current events or facts that change, use Google Search and give current information in simple English.' : 'You cannot search the web right now. For news or facts that change, give what you know, say it may be out of date, and turn it into English practice.'}
 ${recent ? `
 THE LEARNER'S RECENT MISTAKES (bring them back now and then for practice):
 ${recent}
