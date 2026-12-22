@@ -5,9 +5,14 @@ const env = process.env;
 const API_KEY = (env.GEMINI_API_KEY || env.GOOGLE_API_KEY || '').trim();
 const MODEL = (env.GEMINI_MODEL || 'gemini-3.8-flash').trim();
 // Used when the main model's free daily limit is used up. Set to "none" to turn off.
-const FALLBACK = env.GEMINI_FALLBACK_MODEL === 'none' ? '' : (env.GEMINI_FALLBACK_MODEL || 'gemini-3.5-flash-lite').trim();
+// Tried in order when the main model has no free quota left (or none at all on this key).
+// A comma-separated list. Set to "none" to turn off.
+const FALLBACKS = env.GEMINI_FALLBACK_MODEL === 'none' ? [] : (env.GEMINI_FALLBACK_MODEL || 'gemini-3.5-flash-lite,gemini-3.1-flash-lite').split(',').map(m => m.trim()).filter(Boolean);
 const MAX_TOKENS = Math.min(+env.MAX_TOKENS || 4096, 16000);
-const WEB_SEARCH = env.WEB_SEARCH !== 'off';
+// Google Search grounding is not part of the Gemini free tier, so it is off unless WEB_SEARCH=on
+// (for a key with billing). If Google refuses it, the answer is retried without it.
+const WEB_SEARCH = env.WEB_SEARCH === 'on';
+let searchBlockedUntil = 0;
 const ACCESS_CODE = (env.ACCESS_CODE || '').trim();
 const RATE = +env.RATE_LIMIT_PER_10_MIN || 40;
 const GEMINI_BASE = (env.GEMINI_API_BASE || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/$/, '');
@@ -60,26 +65,31 @@ function toContents(messages, media) {
   if (media.length) contents[contents.length - 1].parts.unshift(...media.map(i => ({ inlineData: { mimeType: i.type, data: i.data } })));
   return contents;
 }
-// What kind of limit a 429 answer is about.
+// What kind of limit a 429 answer is about: "zero" (this key has no free quota for it),
+// "day" (the daily quota is used up) or "minute" (too many at once).
 function quotaKind(err) {
   const text = JSON.stringify(err || {});
+  if (/limit:\s*0\b|"quotaValue":"0"/i.test(text)) return 'zero';
   if (/PerDay|per day|daily/i.test(text)) return 'day';
   return 'minute';
 }
 function retryDelayMs(err) {
   const d = (err?.error?.details || []).find(x => x.retryDelay)?.retryDelay;
   const secs = parseFloat(String(d || '').replace('s', ''));
-  return Number.isFinite(secs) ? Math.min(secs * 1000, 20000) : 0;
+  return Number.isFinite(secs) ? secs * 1000 : 0;
 }
 const sleep = ms => new Promise(ok => setTimeout(ok, ms));
+const shortErr = e => String(e?.error?.message || JSON.stringify(e || {})).slice(0, 300);
 
-// Opens a streaming answer. Retries short limits; moves to the fallback model when
-// the free daily limit of the main model is used up. Returns the fetch Response or throws {code, message}.
-async function openStream(body, signal) {
-  const models = [MODEL, FALLBACK].filter((m, i, a) => m && a.indexOf(m) === i);
-  let lastErr = null;
+// Opens a streaming answer. On a 429 it drops Google Search first (the free tier has none),
+// then waits once for a short per-minute limit, then moves to the next model.
+// Returns the fetch Response or throws {code, message}.
+async function openStream(request, signal) {
+  const models = [MODEL, ...FALLBACKS].filter((m, i, a) => m && a.indexOf(m) === i);
+  let body = request, kinds = [], lastErr = null;
+  if (body.tools && Date.now() < searchBlockedUntil) { const { tools, ...rest } = body; body = rest; }
   for (const model of models) {
-    for (let attempt = 0; attempt < 4; attempt++) {
+    for (let attempt = 0; attempt < 3; attempt++) {
       const r = await fetch(`${GEMINI_BASE}/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, {
         method: 'POST', signal,
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': API_KEY },
@@ -88,19 +98,33 @@ async function openStream(body, signal) {
       if (r.ok) return r;
       const err = await r.json().catch(() => ({}));
       lastErr = { status: r.status, err };
+      console.error(`gemini ${model} ${r.status}${body.tools ? ' (with Google Search)' : ''}: ${shortErr(err)}`);
       if (r.status === 429) {
-        if (quotaKind(err) === 'day') break; // try the next model
-        if (attempt < 3) { await sleep(retryDelayMs(err) || 1500 * 2 ** attempt); continue; }
-        throw { code: 'rate_limited', message: 'Lots of learners are asking at the same time. Please wait a minute and try again.' };
+        if (body.tools) { // try the same model without Google Search
+          const { tools, ...rest } = body; body = rest;
+          searchBlockedUntil = Date.now() + 30 * 60 * 1000;
+          continue;
+        }
+        const kind = quotaKind(err);
+        kinds.push(kind);
+        const wait = retryDelayMs(err);
+        if (kind === 'minute' && attempt === 0 && wait <= 8000) { await sleep(wait || 2000); continue; }
+        break; // next model
       }
       if (r.status >= 500 && attempt < 2) { await sleep(1200 * (attempt + 1)); continue; }
+      if (r.status === 400 && body.tools && /search|tool|grounding/i.test(shortErr(err))) { const { tools, ...rest } = body; body = rest; continue; }
       break;
     }
-    if (lastErr?.status !== 429 && lastErr?.status !== 404) break; // only quota or unknown-model errors move on
+    if (lastErr?.status !== 429 && lastErr?.status !== 404) break; // other errors don't depend on the model
   }
-  if (lastErr?.status === 429) throw { code: 'daily_quota', message: "Today's free AI limit has been reached. It starts again at 10 AM Cairo time (midnight Pacific). Please come back then." };
+  if (lastErr?.status === 429) {
+    if (kinds.includes('minute')) throw { code: 'rate_limited', message: 'Lots of learners are asking at the same time. Please wait a minute and try again.' };
+    if (kinds.every(k => k === 'zero')) throw { code: 'server_error', message: 'This Gemini key has no free quota for these models. Check GEMINI_MODEL in the hosting settings.' };
+    throw { code: 'daily_quota', message: "Today's free AI limit has been reached. It starts again at 10 AM Cairo time (midnight Pacific). Please come back then." };
+  }
   if (lastErr?.status === 400 && /API key/i.test(JSON.stringify(lastErr.err))) throw { code: 'server_error', message: 'The server Gemini key is missing or wrong.' };
   if (lastErr?.status === 403) throw { code: 'server_error', message: 'The Gemini key is not allowed to use this model. Check GEMINI_MODEL and the key in AI Studio.' };
+  if (lastErr?.status === 404) throw { code: 'server_error', message: 'Gemini does not know this model name. Check GEMINI_MODEL in the hosting settings.' };
   throw { code: 'server_error', message: 'The AI request failed. Please try again.' };
 }
 
