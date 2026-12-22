@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EduCons · Your Private English Tutor</title>
+<meta name="description" content="EduCons: a talking private English tutor. Practise conversation and fluency, get your mistakes corrected, and learn from your own study materials.">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="bar">
+    <a class="brand" href="./" aria-label="EduCons home">
+      <img src="assets/educons-logo.png" alt="" width="64" height="64">
+      <span class="word"><b>Edu<em>Cons</em></b><small>Your Private English Tutor</small></span>
+    </a>
+    <nav class="tools" aria-label="Tools">
+      <button class="tool" id="openLib" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5V19c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z"/><path d="M12 6v13.5"/></svg><span>My materials</span><i id="libCount"></i></button>
+      <button class="tool" id="openSet" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M4.2 7.5l2.1 1.2M17.7 15.3l2.1 1.2M4.2 16.5l2.1-1.2M17.7 8.7l2.1-1.2"/></svg><span>Settings</span></button>
+    </nav>
+  </div>
+</header>
+
+<main class="app">
+  <section class="stage" aria-label="Your tutor">
+    <div class="frame">
+      <div class="avatar" id="avatar" role="img" aria-label="Your tutor"></div>
+      <div class="think" aria-hidden="true"><i></i><i></i><i></i></div>
+    </div>
+    <div class="plate"><b id="avName">Mr. Adam</b><span id="avState" aria-live="polite">Ready</span></div>
+    <div class="stage-ctl">
+      <button class="ghost" id="muteBtn" type="button" aria-pressed="false">Mute</button>
+      <button class="ghost" id="stopVoice" type="button" hidden>Stop talking</button>
+      <button class="ghost" id="newBtn" type="button">New lesson</button>
+    </div>
+
+    <div class="panel">
+      <div class="row2">
+        <label>My level<select id="level">
+          <option value="beginner">Beginner (A1 to A2)</option>
+          <option value="intermediate" selected>Intermediate (B1)</option>
+          <option value="upper">Upper intermediate (B2)</option>
+          <option value="advanced">Advanced (C1 to C2)</option>
+        </select></label>
+        <label>Practise<select id="focus">
+          <option value="conversation">Conversation</option>
+          <option value="fluency">Speaking fluency</option>
+          <option value="grammar">Grammar</option>
+          <option value="vocabulary">Vocabulary</option>
+          <option value="pronunciation">Pronunciation</option>
+          <option value="writing">Writing</option>
+          <option value="exam">Exam preparation</option>
+          <option value="materials">Lessons from my materials</option>
+        </select></label>
+      </div>
+      <div class="row2">
+        <label>Explain my mistakes in<select id="explainLang">
+          <option value="en">English only</option>
+          <option value="ar">English, with Arabic when needed</option>
+        </select></label>
+        <label>Topic or situation<input id="topic" placeholder="e.g. job interview, travel"></label>
+      </div>
+      <div class="stats" aria-label="Your progress this session">
+        <div><b id="stWpm">–</b><span>words per minute</span></div>
+        <div><b id="stSpoken">0</b><span>words spoken</span></div>
+        <div><b id="stFillers">0</b><span>fillers (um, uh)</span></div>
+        <div><b id="stFixes">0</b><span>mistakes fixed</span></div>
+      </div>
+      <details class="fixes" id="fixBox">
+        <summary>My corrections <b id="fixCount">0</b></summary>
+        <ol id="fixList"></ol>
+        <button class="ghost small" id="reviewFixes" type="button">Practise my mistakes</button>
+      </details>
+    </div>
+  </section>
+
+  <section class="chat" aria-label="Conversation">
+    <div id="log" aria-live="polite"></div>
+    <div class="chips" id="chips"></div>
+    <div class="rec-bar" id="recBar" hidden>
+      <span class="dot" aria-hidden="true"></span>
+      <span id="recTime">0:00</span>
+      <span class="rec-hint">Recording. Tap the microphone again to send.</span>
+      <button type="button" class="ghost small" id="recCancel">Cancel</button>
+    </div>
+    <form id="composer" autocomplete="off">
+      <button type="button" class="icon" id="attachBtn" aria-label="Add study material (PDF, Word, PowerPoint or text)"><svg viewBox="0 0 24 24"><path d="M16.5 6.5 8.8 14.2a1.8 1.8 0 0 0 2.5 2.5l7.4-7.4a3.6 3.6 0 0 0-5.1-5.1L6.2 11.6a5.4 5.4 0 0 0 7.6 7.6l6.4-6.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      <input type="file" id="attachInput" multiple hidden>
+      <textarea id="msg" rows="1" placeholder="Write in English, or tap the microphone and speak…" aria-label="Your message" dir="auto"></textarea>
+      <button type="button" class="icon mic" id="micBtn" aria-label="Record a voice message" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 0 0-7 0v5A3.5 3.5 0 0 0 12 15zm6-3.5a6 6 0 0 1-12 0H4.2a7.8 7.8 0 0 0 6.9 7.7V22h1.8v-2.8a7.8 7.8 0 0 0 6.9-7.7z"/></svg></button>
+      <button type="submit" class="send" id="sendBtn">Send</button>
+    </form>
+    <p class="privacy" id="privacyNote" hidden>EduCons uses Google's free Gemini service. Google may use messages to improve its products, so please don't share private details.</p>
+    <p class="note" id="capNote" aria-live="polite"></p>
+  </section>
+</main>
+
+<div class="scrim" id="scrim" hidden></div>
+
+<aside class="drawer" id="lib" hidden aria-label="My materials">
+  <div class="drawer-head"><h2>My materials</h2><button class="icon close" data-close type="button" aria-label="Close">×</button></div>
+  <div class="tab">
+    <p class="hint">Upload your English books, worksheets, slides or notes. Your tutor will teach, explain and quiz you from them. Files stay in this browser.</p>
+    <label class="drop" id="drop">
+      <input type="file" id="fileInput" multiple hidden>
+      <b>Choose files or drop them here</b>
+      <span>PDF, Word (.docx), PowerPoint (.pptx) and text (.txt) · up to 60 MB each</span>
+    </label>
+    <div id="jobs"></div>
+    <h3>Your files <small id="kbTotals"></small></h3>
+    <ul class="items" id="kbList"></ul>
+  </div>
+</aside>
+
+<aside class="drawer" id="settings" hidden aria-label="Settings">
+  <div class="drawer-head"><h2>Settings</h2><button class="icon close" data-close type="button" aria-label="Close">×</button></div>
+  <div class="tab">
+    <label>Tutor's name<input id="tutorName" maxlength="40"></label>
+    <label>Accent<select id="accent"><option value="en-US">American English</option><option value="en-GB">British English</option></select></label>
+    <label>Voice<select id="voice"></select></label>
+    <label>Speaking speed <output id="rateOut">1.0</output><input type="range" id="rate" min="0.6" max="1.4" step="0.1" value="1"></label>
+    <label class="check"><input type="checkbox" id="speakOn" checked> Speak every reply aloud</label>
+    <label class="check"><input type="checkbox" id="voiceNotes" checked> Send my voice as a voice note, so the tutor can check my pronunciation</label>
+    <label class="check"><input type="checkbox" id="webOn" checked> Search the web for up-to-date answers</label>
+    <p class="hint">If your browser can't record voice notes, the microphone types what you say instead (Chrome or Edge work best).</p>
+    <button class="ghost small" id="clearAll" type="button">Clear this conversation and my corrections</button>
+  </div>
+</aside>
+
+<div class="gate" id="gate" hidden>
+  <form class="gate-card" id="gateForm">
+    <img src="assets/educons-logo.png" alt="" width="96" height="96">
+    <h2>Welcome to EduCons</h2>
+    <p>Please type the access code you were given.</p>
+    <input id="gateCode" type="password" autocomplete="off" aria-label="Access code" required>
+    <button class="send" type="submit">Start</button>
+    <p class="err" id="gateErr"></p>
+  </form>
+</div>
+
+<script src="parsers.js"></script>
+<script src="lipsync.js"></script>
+<script src="avatar.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
