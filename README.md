@@ -1,6 +1,6 @@
 # EduCons · Your Private English Tutor
 
-A talking private English tutor website. The avatar answers in text and voice at the same time, corrects your mistakes (grammar, vocabulary, spelling and pronunciation), builds your speaking fluency and conversation, and teaches from your own PDF, Word, PowerPoint and text files. It runs on Google's free Gemini API, with Google Search for up-to-date answers.
+A talking private English tutor website. The avatar answers in text and voice at the same time, corrects your mistakes (grammar, vocabulary, spelling and pronunciation), builds your speaking fluency and conversation, and teaches from your own PDF, Word, PowerPoint and text files. It runs on Google's free Gemini API. With billing on the key, it can also use Google Search for news (`WEB_SEARCH=on`).
 
 ## What's inside
 
@@ -39,10 +39,20 @@ npm start                 # open http://localhost:3000
 | `GEMINI_API_KEY` | Yes | Your Gemini key. It stays on the server and never reaches the browser |
 | `ACCESS_CODE` | No | A code learners type before they can use the site |
 | `GEMINI_MODEL` | No | Main model. Default `gemini-3.8-flash` |
-| `GEMINI_FALLBACK_MODEL` | No | Used when the main model's free daily limit runs out. Default `gemini-3.5-flash-lite`, or `none` |
-| `WEB_SEARCH` | No | `off` turns off Google Search |
+| `GEMINI_FALLBACK_MODEL` | No | Models tried in order when the main one has no free quota left. Default `gemini-3.5-flash-lite,gemini-3.1-flash-lite`, or `none` |
+| `GEMINI_THINKING_LEVEL` | No | How much the model thinks before answering. Default `low` (quick replies); `medium`, `high` or `none` |
+| `WEB_SEARCH` | No | `on` lets the tutor use Google Search for news. Google Search is not in Gemini's free tier, so it needs billing on the key. Default off |
 | `RATE_LIMIT_PER_10_MIN` | No | Messages per person per 10 minutes. Default 40 |
 | `PRIVACY_NOTICE` | No | `off` hides the note that Google's free tier may use messages |
+
+
+## The 3D tutor
+
+The tutor is a realistic 3D head drawn in the browser with three.js and the TalkingHead library (both MIT licensed, in `public/lib/`). Its lips, teeth, tongue and jaw follow every word the voice says, it blinks, keeps eye contact, moves its head while speaking, and shows expressions (smiling, thinking, surprised) from each reply. If a device can't draw 3D, the photo tutor is shown instead; learners can also pick it in Settings → Tutor's look.
+
+- The model is `public/assets/tutor.glb` (about 11 MB, downloaded once, then cached).
+- The included model is TalkingHead's Avatar SDK sample. Its license isn't stated, so use it for testing and replace it before public use.
+- To use your own avatar: make one at Avaturn (Type 2 avatars work with TalkingHead; free for non-commercial use, and commercial use must be reported to Avaturn), download the .glb, save it as `public/assets/tutor.glb`, and adjust `MODEL` in `public/avatar3d.js` (`body: 'F'` for a woman; remove `retarget` if the head sits wrong).
 
 ## Notes
 
@@ -55,7 +65,7 @@ npm start                 # open http://localhost:3000
 
 # EduCons بالعربي
 
-موقع مدرس English خاص بأفاتار بيتكلم. بيرد بالكتابة والصوت مع بعض، ويصحح أخطاءك في الجرامر والكلمات والإملاء والنطق، ويدربك على الطلاقة والمحادثة، ويشرحلك من ملفاتك PDF و Word و PowerPoint و Text. شغال على Gemini المجاني من جوجل، وبيدور في جوجل لما تسأل عن حاجة جديدة.
+موقع مدرس English خاص بأفاتار بيتكلم. بيرد بالكتابة والصوت مع بعض، ويصحح أخطاءك في الجرامر والكلمات والإملاء والنطق، ويدربك على الطلاقة والمحادثة، ويشرحلك من ملفاتك PDF و Word و PowerPoint و Text. شغال على Gemini المجاني من جوجل، ولو فعّلت الدفع على المفتاح يقدر يدور في جوجل على الأخبار (WEB_SEARCH=on).
 
 ## الرفع على GitHub و Vercel
 
